@@ -1,0 +1,26 @@
+# OS/editor/MATLAB intermediates
+.DS_Store
+Thumbs.db
+*.asv
+*.m~
+*.autosave
+slprj/
+*.slxc
+codegen/
+*.mat
+*.mex*
+
+# Data and large intermediate results
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+results/local/*
+!results/local/.gitkeep
+
+# Credentials and local settings
+.env
+.env.*
+*.pem
+*.key
+config/local_config.m
