@@ -1,64 +1,43 @@
-# 5SC29 Group 12 — Vehicle Gap Reconstruction
+# Task 3B — Linear filtering, AR/ARMA and Wiener prediction
 
-MATLAB team project, TU/e, 2026–2027.
+**Working branch:** `task/3b-linear-arma-wiener`  
+**Owner:** Xinran (`xinran-2`)
 
-**Research question:** how does the length of an unobserved interval affect vehicle-position reconstruction, and how does this depend on the driving regime?
+[Project overview on main](https://github.com/xinran-2/5SC29-Group12-Vehicle-Gap-Reconstruction/tree/main) · [Task checklist](docs/CURRENT_TASK.md) · [All task division](docs/TASK_DIVISION.md)
 
-This repository contains the project structure, task briefs and proposed collaboration contracts. **No methods have been implemented or evaluated yet.** Confirm the proposed experiment settings together before analysis.
+## Your responsibility
 
-## Start here
+## Implementation order
 
-1. Read [task division](docs/TASK_DIVISION.md), then your individual brief.
-2. Agree on [data/function interfaces](docs/INTERFACES.md) and [evaluation](docs/EVALUATION.md).
-3. Follow [collaboration instructions](CONTRIBUTING.md).
-4. In MATLAB, run `setup_project` from the repository root.
-5. Develop functions in your assigned directory; explain your work in your own notebook. Integrate the final Live Script and poster through reviewed pull requests.
+1. **MA velocity + CV forecast:** causal trailing-window filtering before the gap, followed by constant-velocity position extrapolation. Choose windows on validation data.
+2. **AR acceleration forecast:** model locally centered acceleration; start with low orders, forecast the whole gap and integrate to speed/position.
+3. **ARMA extension:** compare a low-order ARMA with AR; retain pre-gap residual/state information and use zero conditional mean for future innovations.
+4. **Finite-history Wiener predictor:** estimate covariance/cross-covariance on training data, solve linear MSE prediction equations by horizon and integrate acceleration forecasts. Distinguish finite FIR implementation from infinite-history theory.
+5. Return positions to the common scorer and analyze errors by regime/gap length.
 
-## Five members, five working branches
+## Learning map
 
-| Task | Branch | Code directory | Owner |
-| --- | --- | --- | --- |
-| 1 — Preprocessing, regimes, poster | `task/1-data-preprocessing` | `src/preprocessing/` | Pending |
-| 2 — Correlation, spectra, noise | `task/2-correlation-spectra` | `src/correlation/` | Pending |
-| 3A — LS/ML, baselines, evaluation | `task/3a-ls-ml-evaluation` | `src/estimation/`, `src/evaluation/` | Pending |
-| 3B — Linear filtering, AR/ARMA, Wiener | `task/3b-linear-arma-wiener` | `src/linear_filtering/` | Xinran / `xinran-2` |
-| 3C — Kalman filtering, RTS smoothing | `task/3c-kalman-smoothing` | `src/kalman/` | Pending |
+- [L3](https://canvas.tue.nl/courses/36731/modules/items/797311): WSS, covariance, white noise.
+- [L4–L5 solved slides](https://canvas.tue.nl/courses/36731/modules/items/797312): printed slides 4–8 (linear filtering), 9–16 (factorization/whitening), 17–18 and 21–22 (ARMA), 19–20 (non-stationarity).
+- [L8 optimal filtering](https://canvas.tue.nl/courses/36731/modules/items/801276): MSE, prediction/FIR, causal/non-causal Wiener; printed slides 12–17 cover Wiener and recap. Internally labeled Lecture 7.
+- [Linear exercises](https://canvas.tue.nl/courses/36731/modules/items/772434): Example 4, then 1.
+- [Optimal exercises](https://canvas.tue.nl/courses/36731/modules/items/772453): Example 2(b) and 4; 2(c)(d) for information sets.
+- Supplement: L6–L7 for fitting, L10 for finite-sample correlations. Printed slide numbers differ from PDF build pages.
 
-`main` is the integration branch. Each task branch has its own entry README and `docs/CURRENT_TASK.md`, and inherits the shared documents and all five briefs. Branches do not restrict access to individual members.
+## MATLAB implementation notes
 
-## Repository map
+Use `movmean(vPast,[M-1 0])` for a causal mean. Never filter/differentiate complete unmasked data before gap creation. Distinguish moving-average filtering from the MA noise component of ARMA.
 
-```text
-config/                 Shared experiment configuration
-data/                   Instructions; raw/processed data stay local
-docs/                   Requirements, responsibilities and contracts
-notebooks/              Per-person analysis, then final Live Script
-poster/                 Editable poster and final export
-results/                Reviewed summaries and selected figures
-src/preprocessing/      Task 1
-src/correlation/        Task 2
-src/estimation/         Task 3A methods
-src/evaluation/         Shared scorer and gap generator (Task 3A)
-src/linear_filtering/   Task 3B
-src/kalman/             Task 3C
-src/shared/             Reviewed reusable helpers
-setup_project.m         Add paths without running analysis
-```
+AR fitting can use explicit regressors and matrix left division. If available, System Identification Toolbox provides ARMA fitting/forecasting (`armax`, `forecast`); record dependencies and validate model state/horizon behavior. Do not repeatedly feed hidden actual samples to a one-step predictor.
 
-## Course requirements
+For centered history vector `u`, estimate `C=E[u*u']` and `r_h=E[u*a(k+h)]` on permitted training data. Solve `(C+lambda*I)*w_h=r_h`; tune regularization on validation data. Estimate/remove means using training data or explicitly permitted past context.
 
-Reconstruct deliberately hidden positions in an I-80 vehicle trajectory; compare with withheld recorded coordinates. Dataset: [US DOT NGSIM](https://data.transportation.gov/d/8ect-6jqj).
+## Handoff and completion
 
-Submit a notebook (MATLAB Live Script is permitted) containing code, results, choices and interpretation, plus a poster summarizing the project. **Both are due 12 January 2027 at 12:00 noon, Europe/Amsterdam, through the Canvas group.** Poster session: 13:30–17:15 that day. Canvas groups lock after the deadline.
+Get clean data from 1, permitted statistics from 2 and frozen gaps/interfaces from 3A. Supply position forecasts, settings, diagnostics and failures for each method family. Explain MA noise-versus-lag, ARMA order/overfitting/stability and Wiener stationarity/covariance assumptions. AR and Wiener can coincide under compatible assumptions; explain this rather than counting duplicate methods as independent evidence. Provide selected figures and your own explanations to the integrator.
 
-Technical correctness, method understanding, course-method coverage, poster quality and individual answers matter. No method is required to win. AI may assist development, but students must write the final submitted prose themselves and justify/evaluate tool use. See [requirements and official sources](docs/REQUIREMENTS.md).
+## Before coding
 
-## Before benchmarking
+Read [interfaces](docs/INTERFACES.md), [evaluation](docs/EVALUATION.md), [collaboration](CONTRIBUTING.md) and [requirements](docs/REQUIREMENTS.md). Run `setup_project` in MATLAB. Put functions in `src/linear_filtering/`. No algorithms or experimental results have been produced yet.
 
-- [ ] Confirm the other four owners and their GitHub usernames.
-- [ ] Verify trajectory IDs, coordinate, units, timing and artifacts.
-- [ ] Agree which measurements disappear during a gap.
-- [ ] Freeze splits, shared gaps and validation-based tuning rules.
-- [ ] Confirm MATLAB/toolbox availability and practical error tolerance.
-
-This is a public team workspace. Do not commit credentials, private course documents or personal information. Public visibility does not grant teammates write access: confirmed collaborators must be added separately.
+Use this task branch for development and reviewed PRs into `main`. Preserve the integration README on `main`; branch entry pages are not the final submitted analysis.
